@@ -16,11 +16,13 @@ export const Players = () => {
   const game = useStore((state) => state.game);
   const voiceIndex = useStore((state) => state.voiceIndex);
   const currentPlayerIndex = useStore((state) => state.currentPlayerIndex);
+  const playerBusted = useStore((state) => state.playerBusted);
 
   return (
     <div className="players">
       {players.map((player, playerIndex) => {
         const isCurrentPlayer = currentPlayerIndex === playerIndex;
+        const busted = playerBusted?.name === player.name;
         const playerClass = isCurrentPlayer ? "player current" : "player";
         const scored = player.darts.reduce((acc, dart) => acc + dartValue(dart), 0);
         // Shanghai counts up from zero; the other pointing games count down to the limit
@@ -35,7 +37,12 @@ export const Players = () => {
           <div key={player.name} className={playerClass} onClick={onClick}>
             <div className="name">{player.name}</div>
             <div className="total">{total}</div>
-            {!isCurrentPlayer && lastRoundThrows.length > 0 && (
+            {busted && (
+              <div className="dart bust" role="status" aria-label={`${player.name} busted`}>
+                Bust
+              </div>
+            )}
+            {!busted && !isCurrentPlayer && lastRoundThrows.length > 0 && (
               <div>
                 {lastRoundThrows.map((dart, idx) => (
                   <DartLabel key={`${idx}${dart}`} condensed={true} dart={dart} />
@@ -49,7 +56,7 @@ export const Players = () => {
                 ))}
               </div>
             )}
-            {isCurrentPlayer && thisRoundThrows.length === 0 && (
+            {!busted && isCurrentPlayer && thisRoundThrows.length === 0 && (
               <div>
                 <div className="dart placeholder">&nbsp;</div>
               </div>

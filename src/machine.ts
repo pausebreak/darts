@@ -25,7 +25,6 @@ export type GameState = {
   winner: Player | Player[] | null;
   setWinner(player: Player | Player[] | null): void;
   playerBusted: Player | null;
-  setPlayerBusted(player: Player | null): void;
   movePlayerLeft(playerIndex: number): void;
   movePlayerRight(playerIndex: number): void;
   voiceIndex: number;
@@ -44,6 +43,7 @@ export const applyNextPlayer = (currentPlayerIndex: number, draft: GameState) =>
 // this is mutating
 const applyDart = (draft: GameState, currentPlayerIndex: number, dart: Dart) => {
   draft.invalidThrow = false;
+  draft.playerBusted = null;
   const player = draft.players[currentPlayerIndex];
   player.darts.push(dart);
 
@@ -114,6 +114,9 @@ export const useStore = create<GameState>()(
           }),
         removePlayer: (playerId) =>
           set((state) => {
+            if (state.players[playerId]?.name === state.playerBusted?.name) {
+              state.playerBusted = null;
+            }
             state.players.splice(playerId, 1);
           }),
         setInvalidThrow: (valid) =>
@@ -136,6 +139,7 @@ export const useStore = create<GameState>()(
             state.currentPlayerIndex = game ? 0 : null;
             state.winner = null;
             state.invalidThrow = false;
+            state.playerBusted = null;
 
             // clear throws
             state.players = state.players.map((player) => {
@@ -147,10 +151,6 @@ export const useStore = create<GameState>()(
           const { game, players, currentPlayerIndex } = get();
           addThrowToCurrentPlayerWork(game, currentPlayerIndex, players, dart, set);
         },
-        setPlayerBusted: (player) =>
-          set((draft) => {
-            draft.playerBusted = player;
-          }),
         finishRound: () => {
           const { game, players, currentPlayerIndex } = get();
           const numberThrown = players[currentPlayerIndex].darts.length;
@@ -160,6 +160,7 @@ export const useStore = create<GameState>()(
         },
         goBack: () => {
           set((state) => {
+            state.playerBusted = null;
             const players = state.players;
             let player = players[state.currentPlayerIndex];
             const noThrowsYet = !players.find((player) => player.darts.length !== 0);
