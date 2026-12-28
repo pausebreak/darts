@@ -60,13 +60,10 @@ export const initializeSubscribers = (useStore: typeof machineUseStore) => {
   );
 
   useStore.subscribe(
-    (state) => [state.playerBusted, state.useSound],
-    ([playerBusted, useSound]) => {
-      if (playerBusted) {
-        if (useSound) {
-          sound().broken.play("start");
-        }
-        useStore.getState().setPlayerBusted(null);
+    (state) => state.playerBusted,
+    (playerBusted) => {
+      if (playerBusted && useStore.getState().useSound) {
+        sound().broken.play("start");
       }
     },
   );
