@@ -9,7 +9,7 @@ import { tactical } from "../games/tactical";
 import { ohGames } from "../games/oh1";
 import { shanghai } from "../games/shanghai";
 import { cutThroat } from "../games";
-import { Game, GameName, Player } from "../types";
+import { Game, GameName, Mark, Player } from "../types";
 import "./GameSetup.css";
 
 type ActiveSection = "players" | "settings" | "game" | "about" | null;
@@ -33,7 +33,7 @@ const buildGame = (state: GameChooserState, singlePlayer: boolean): Game | null 
 
   switch (state.selected) {
     case GameName.Bulls:
-      return { ...bulls(), limit: state.numberOfBulls * 25 };
+      return { ...bulls(), limit: state.numberOfBulls * Mark.Bull };
     case GameName.Cricket:
       return cricket(pointing);
     case GameName.Tactical:
@@ -116,9 +116,22 @@ const AccordionSection: React.FC<{
 export const GameSetup: React.FC = () => {
   const players = useStore((state) => state.players);
   const setGame = useStore((state) => state.setGame);
+  const gameDefaults = useStore((state) => state.gameDefaults);
 
   const [activeSection, setActiveSection] = useState<ActiveSection>(null);
-  const [chooserState, setChooserState] = useState<GameChooserState>(initialChooserState);
+  const [selected, setSelected] = useState<GameName | null>(null);
+  const [drafts, setDrafts] = useState<Partial<Record<GameName, GameChooserState>>>({});
+  const chooserState = selected
+    ? drafts[selected] ?? { ...initialChooserState, ...gameDefaults[selected], selected }
+    : initialChooserState;
+
+  const handleChange = (next: GameChooserState) => {
+    if (next.selected !== selected) {
+      setSelected(next.selected);
+    } else if (selected) {
+      setDrafts({ ...drafts, [selected]: next });
+    }
+  };
 
   const singlePlayer = players.length === 1;
   const canStart = canStartGame(chooserState);
@@ -150,7 +163,7 @@ export const GameSetup: React.FC = () => {
             isActive={activeSection === "game"}
             onToggle={setActiveSection}
           >
-            <GameChooser singlePlayer={singlePlayer} state={chooserState} onChange={setChooserState} />
+            <GameChooser singlePlayer={singlePlayer} state={chooserState} onChange={handleChange} />
           </AccordionSection>
         )}
 

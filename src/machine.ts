@@ -11,6 +11,13 @@ export type GameState = {
   addPlayer(player: Player): void;
   removePlayer(playerId: number): void;
   game: Game;
+  gameDefaults: {
+    [GameName.Bulls]?: { numberOfBulls: number };
+    [GameName.Cricket]?: Pick<Game, "pointing">;
+    [GameName.Tactical]?: Pick<Game, "pointing">;
+    [GameName.Shanghai]?: { shanghaiShort: boolean };
+    [GameName.Oh1]?: Pick<Game, "limit" | "checkIn" | "checkOut">;
+  };
   finishRound(): void;
   setGame(game: Game): void;
   useSound: boolean;
@@ -94,6 +101,7 @@ export const useStore = create<GameState>()(
         winner: null,
         currentPlayerIndex: null,
         game: null,
+        gameDefaults: {},
         invalidThrow: false,
         playerBusted: null,
         setWinner: (player) => {
@@ -132,6 +140,23 @@ export const useStore = create<GameState>()(
           }),
         setGame: (game) =>
           set((state) => {
+            switch (game?.name) {
+              case GameName.Oh1: {
+                const { limit, checkIn, checkOut } = game;
+                state.gameDefaults[game.name] = { limit, checkIn, checkOut };
+                break;
+              }
+              case GameName.Cricket:
+              case GameName.Tactical:
+                state.gameDefaults[game.name] = { pointing: game.pointing };
+                break;
+              case GameName.Bulls:
+                state.gameDefaults[game.name] = { numberOfBulls: game.limit / Mark.Bull };
+                break;
+              case GameName.Shanghai:
+                state.gameDefaults[game.name] = { shanghaiShort: game.marks[0] === Mark.Fifteen };
+                break;
+            }
             state.game = game;
             state.currentPlayerIndex = game ? 0 : null;
             state.winner = null;
